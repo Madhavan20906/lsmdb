@@ -152,7 +152,7 @@ impl BlockIter {
             return false;
         }
         let mut p = self.offset;
-        let mut read = |p: &mut usize| -> Option<u32> {
+        let read = |p: &mut usize| -> Option<u32> {
             let (v, n) = get_varint32(&data[*p..limit])?;
             *p += n;
             Some(v)
