@@ -15,7 +15,11 @@ use std::process::{Command, Stdio};
 
 fn run_round(dir: &std::path::Path, prefix: &str, kill_after: u64, sync: bool) -> u64 {
     let mut child = Command::new(env!("CARGO_BIN_EXE_crash_writer"))
-        .args([dir.to_str().unwrap(), prefix, if sync { "sync" } else { "nosync" }])
+        .args([
+            dir.to_str().unwrap(),
+            prefix,
+            if sync { "sync" } else { "nosync" },
+        ])
         .stdout(Stdio::piped())
         .spawn()
         .unwrap();
@@ -57,10 +61,18 @@ fn sigkill_loses_no_acknowledged_write() {
             for i in 0..=*acked {
                 let k = format!("{prefix}-{i:08}");
                 let v = db.get(k.as_bytes()).unwrap();
-                assert_eq!(v, Some(format!("value-{prefix}-{i}").repeat(4).into_bytes()), "lost acked {k}");
+                assert_eq!(
+                    v,
+                    Some(format!("value-{prefix}-{i}").repeat(4).into_bytes()),
+                    "lost acked {k}"
+                );
             }
             // Only the write in flight when the kill landed may exist beyond.
-            assert_eq!(db.get(format!("{prefix}-{:08}", acked + 2).as_bytes()).unwrap(), None);
+            assert_eq!(
+                db.get(format!("{prefix}-{:08}", acked + 2).as_bytes())
+                    .unwrap(),
+                None
+            );
         }
     }
 }

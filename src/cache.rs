@@ -41,7 +41,9 @@ impl Shard {
         self.lru.insert(tick, k);
         self.usage += size;
         while self.usage > self.capacity {
-            let Some((_, victim)) = self.lru.pop_first() else { break };
+            let Some((_, victim)) = self.lru.pop_first() else {
+                break;
+            };
             if let Some((b, _)) = self.map.remove(&victim) {
                 self.usage -= b.size();
             }
@@ -80,7 +82,11 @@ impl BlockCache {
     }
 
     pub fn get(&self, file: u64, offset: u64) -> Option<Arc<Block>> {
-        let r = self.shard((file, offset)).lock().unwrap().get((file, offset));
+        let r = self
+            .shard((file, offset))
+            .lock()
+            .unwrap()
+            .get((file, offset));
         if r.is_some() {
             self.hits.fetch_add(1, Ordering::Relaxed);
         } else {
@@ -90,7 +96,10 @@ impl BlockCache {
     }
 
     pub fn insert(&self, file: u64, offset: u64, b: Arc<Block>) {
-        self.shard((file, offset)).lock().unwrap().insert((file, offset), b);
+        self.shard((file, offset))
+            .lock()
+            .unwrap()
+            .insert((file, offset), b);
     }
 
     pub fn usage(&self) -> usize {
@@ -113,7 +122,10 @@ mod tests {
 
     fn block(n: usize) -> Arc<Block> {
         let mut b = BlockBuilder::new(16);
-        b.add(&crate::key::internal_key(b"k", 1, crate::key::ValueType::Value), &vec![0u8; n]);
+        b.add(
+            &crate::key::internal_key(b"k", 1, crate::key::ValueType::Value),
+            &vec![0u8; n],
+        );
         Arc::new(Block::new(b.finish()).unwrap())
     }
 

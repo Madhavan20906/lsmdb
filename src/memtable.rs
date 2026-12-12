@@ -27,14 +27,18 @@ impl Default for MemTable {
 
 impl MemTable {
     pub fn new() -> Self {
-        MemTable { list: SkipList::new(), bytes: AtomicUsize::new(0) }
+        MemTable {
+            list: SkipList::new(),
+            bytes: AtomicUsize::new(0),
+        }
     }
 
     pub fn add(&self, seq: SequenceNumber, t: ValueType, user_key: &[u8], value: &[u8]) {
         let ikey = key::internal_key(user_key, seq, t);
         self.list.insert(&ikey, value);
         // key + value + node overhead (pointers, boxes)
-        self.bytes.fetch_add(ikey.len() + value.len() + 64, Ordering::Relaxed);
+        self.bytes
+            .fetch_add(ikey.len() + value.len() + 64, Ordering::Relaxed);
     }
 
     pub fn approximate_memory(&self) -> usize {
@@ -68,7 +72,10 @@ impl MemTable {
 
     pub fn iter(self: &Arc<Self>) -> MemTableIterator {
         let cursor = unsafe { Cursor::new(&self.list) };
-        MemTableIterator { _mem: self.clone(), cursor }
+        MemTableIterator {
+            _mem: self.clone(),
+            cursor,
+        }
     }
 }
 

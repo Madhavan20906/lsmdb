@@ -123,7 +123,15 @@ impl VersionEdit {
                     if level >= NUM_LEVELS || smallest.len() < 8 || largest.len() < 8 {
                         return Err(bad());
                     }
-                    e.added.push((level, FileMeta { number, size, smallest, largest }));
+                    e.added.push((
+                        level,
+                        FileMeta {
+                            number,
+                            size,
+                            smallest,
+                            largest,
+                        },
+                    ));
                 }
                 _ => return Err(bad()),
             }
@@ -208,7 +216,11 @@ impl Version {
 
     /// Files at `level` overlapping the user-key range [lo, hi].
     pub fn overlapping(&self, level: usize, lo: &[u8], hi: &[u8]) -> Vec<Arc<FileMeta>> {
-        self.files[level].iter().filter(|f| f.overlaps(lo, hi)).cloned().collect()
+        self.files[level]
+            .iter()
+            .filter(|f| f.overlaps(lo, hi))
+            .cloned()
+            .collect()
     }
 
     /// True if no level deeper than `level` can contain `uk`.
@@ -230,7 +242,10 @@ impl Version {
         }
         for level in 1..NUM_LEVELS {
             if !self.files[level].is_empty() {
-                out.push(Box::new(LevelIterator::new(self.files[level].clone(), tables.clone())));
+                out.push(Box::new(LevelIterator::new(
+                    self.files[level].clone(),
+                    tables.clone(),
+                )));
             }
         }
         Ok(out)
@@ -249,7 +264,13 @@ pub struct LevelIterator {
 impl LevelIterator {
     pub fn new(files: Vec<Arc<FileMeta>>, tables: Arc<TableCache>) -> Self {
         let index = files.len();
-        LevelIterator { files, tables, index, cur: None, err: None }
+        LevelIterator {
+            files,
+            tables,
+            index,
+            cur: None,
+            err: None,
+        }
     }
 
     fn open(&mut self, i: usize) -> bool {
@@ -296,7 +317,9 @@ impl InternalIterator for LevelIterator {
         self.skip_empty();
     }
     fn seek(&mut self, target: &[u8]) {
-        let i = self.files.partition_point(|f| key::compare(&f.largest, target) == Ordering::Less);
+        let i = self
+            .files
+            .partition_point(|f| key::compare(&f.largest, target) == Ordering::Less);
         if self.open(i) {
             self.cur.as_mut().unwrap().seek(target);
         }
@@ -360,8 +383,18 @@ impl Compaction {
 }
 
 fn user_range(files: &[Arc<FileMeta>]) -> (Vec<u8>, Vec<u8>) {
-    let lo = files.iter().map(|f| key::user_key(&f.smallest)).min().unwrap().to_vec();
-    let hi = files.iter().map(|f| key::user_key(&f.largest)).max().unwrap().to_vec();
+    let lo = files
+        .iter()
+        .map(|f| key::user_key(&f.smallest))
+        .min()
+        .unwrap()
+        .to_vec();
+    let hi = files
+        .iter()
+        .map(|f| key::user_key(&f.largest))
+        .max()
+        .unwrap()
+        .to_vec();
     (lo, hi)
 }
 
@@ -437,7 +470,8 @@ impl VersionSet {
             next_file = e.next_file_number.or(next_file);
             last_seq = e.last_sequence.or(last_seq);
         }
-        let (Some(log_number), Some(next_file), Some(last_seq)) = (log_number, next_file, last_seq) else {
+        let (Some(log_number), Some(next_file), Some(last_seq)) = (log_number, next_file, last_seq)
+        else {
             return corruption("manifest is missing required fields");
         };
         self.current = Arc::new(v);
@@ -520,7 +554,11 @@ impl VersionSet {
     pub fn live_files(&mut self) -> std::collections::HashSet<u64> {
         self.live.retain(|w| w.strong_count() > 0);
         let mut s = std::collections::HashSet::new();
-        let versions = self.live.iter().filter_map(|w| w.upgrade()).chain(std::iter::once(self.current.clone()));
+        let versions = self
+            .live
+            .iter()
+            .filter_map(|w| w.upgrade())
+            .chain(std::iter::once(self.current.clone()));
         for v in versions {
             for f in v.files.iter().flatten() {
                 s.insert(f.number);
@@ -532,7 +570,10 @@ impl VersionSet {
     /// Score > 1 means the level needs compacting.
     pub fn compaction_score(&self) -> (f64, usize) {
         let v = &self.current;
-        let mut best = (v.files[0].len() as f64 / self.opts.l0_compaction_trigger as f64, 0);
+        let mut best = (
+            v.files[0].len() as f64 / self.opts.l0_compaction_trigger as f64,
+            0,
+        );
         for level in 1..NUM_LEVELS - 1 {
             let s = v.level_bytes(level) as f64 / self.opts.max_bytes(level) as f64;
             if s > best.0 {
@@ -565,7 +606,10 @@ impl VersionSet {
         let (lo, hi) = user_range(&inputs0);
         let inputs1 = v.overlapping(level + 1, &lo, &hi);
         self.compact_pointer[level] = hi;
-        Some(Compaction { level, inputs: [inputs0, inputs1] })
+        Some(Compaction {
+            level,
+            inputs: [inputs0, inputs1],
+        })
     }
 
     /// A compaction over a whole user-key range, for `compact_range`.
@@ -577,7 +621,10 @@ impl VersionSet {
         let inputs0 = v.files[level].clone();
         let (lo, hi) = user_range(&inputs0);
         let inputs1 = v.overlapping(level + 1, &lo, &hi);
-        Some(Compaction { level, inputs: [inputs0, inputs1] })
+        Some(Compaction {
+            level,
+            inputs: [inputs0, inputs1],
+        })
     }
 }
 

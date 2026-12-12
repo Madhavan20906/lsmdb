@@ -87,7 +87,8 @@ impl StatsSnapshot {
         if self.user_bytes_written == 0 {
             return 0.0;
         }
-        (self.flush_bytes_written + self.compaction_bytes_written) as f64 / self.user_bytes_written as f64
+        (self.flush_bytes_written + self.compaction_bytes_written) as f64
+            / self.user_bytes_written as f64
     }
 
     /// SSTables whose bloom filter was checked per get.
@@ -105,7 +106,8 @@ impl StatsSnapshot {
             wal_bytes_written: self.wal_bytes_written - earlier.wal_bytes_written,
             flush_bytes_written: self.flush_bytes_written - earlier.flush_bytes_written,
             compaction_bytes_read: self.compaction_bytes_read - earlier.compaction_bytes_read,
-            compaction_bytes_written: self.compaction_bytes_written - earlier.compaction_bytes_written,
+            compaction_bytes_written: self.compaction_bytes_written
+                - earlier.compaction_bytes_written,
             flushes: self.flushes - earlier.flushes,
             compactions: self.compactions - earlier.compactions,
             trivial_moves: self.trivial_moves - earlier.trivial_moves,

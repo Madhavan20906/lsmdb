@@ -7,6 +7,7 @@ pub mod block;
 pub mod bloom;
 pub mod cache;
 pub mod coding;
+pub mod db;
 pub mod error;
 pub mod fs;
 pub mod iter;
@@ -18,7 +19,6 @@ pub mod stats;
 pub mod table;
 pub mod table_cache;
 pub mod version;
-pub mod db;
 
 pub use batch::WriteBatch;
 pub use db::{Db, DbIterator, Options, ReadOptions, Snapshot, WriteOptions};

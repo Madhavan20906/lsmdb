@@ -25,8 +25,15 @@ struct Node {
 
 impl Node {
     fn alloc(key: &[u8], value: &[u8], height: usize) -> *mut Node {
-        let next = (0..height).map(|_| AtomicPtr::new(ptr::null_mut())).collect::<Vec<_>>().into_boxed_slice();
-        Box::into_raw(Box::new(Node { key: key.into(), value: value.into(), next }))
+        let next = (0..height)
+            .map(|_| AtomicPtr::new(ptr::null_mut()))
+            .collect::<Vec<_>>()
+            .into_boxed_slice();
+        Box::into_raw(Box::new(Node {
+            key: key.into(),
+            value: value.into(),
+            next,
+        }))
     }
     #[inline]
     fn next(&self, level: usize) -> *mut Node {
@@ -64,7 +71,10 @@ impl SkipList {
             head: Node::alloc(&[], &[], MAX_HEIGHT),
             max_height: AtomicUsize::new(1),
             len: AtomicUsize::new(0),
-            writer: Mutex::new(WriterState { rng: 0xdeadbeef, nodes: Vec::new() }),
+            writer: Mutex::new(WriterState {
+                rng: 0xdeadbeef,
+                nodes: Vec::new(),
+            }),
         }
     }
 
@@ -82,7 +92,7 @@ impl SkipList {
             *rng ^= *rng << 13;
             *rng ^= *rng >> 7;
             *rng ^= *rng << 17;
-            if h < MAX_HEIGHT && *rng % BRANCHING == 0 {
+            if h < MAX_HEIGHT && (*rng).is_multiple_of(BRANCHING) {
                 h += 1;
             } else {
                 return h;
@@ -98,7 +108,8 @@ impl SkipList {
         loop {
             // SAFETY: x is head or a published node; nodes live as long as self.
             let next = unsafe { (*x).next(level) };
-            let go_right = !next.is_null() && unsafe { key::compare(&(*next).key, target) } == CmpOrdering::Less;
+            let go_right = !next.is_null()
+                && unsafe { key::compare(&(*next).key, target) } == CmpOrdering::Less;
             if go_right {
                 x = next;
             } else {
@@ -119,7 +130,9 @@ impl SkipList {
         let mut w = self.writer.lock().unwrap();
         let mut prev = [ptr::null_mut(); MAX_HEIGHT];
         let found = self.find_ge(ikey, Some(&mut prev));
-        debug_assert!(found.is_null() || unsafe { key::compare(&(*found).key, ikey) } != CmpOrdering::Equal);
+        debug_assert!(
+            found.is_null() || unsafe { key::compare(&(*found).key, ikey) } != CmpOrdering::Equal
+        );
         let height = Self::random_height(&mut w.rng);
         let cur_max = self.max_height.load(Ordering::Relaxed);
         if height > cur_max {
@@ -167,7 +180,10 @@ impl Cursor {
     /// # Safety
     /// `list` must outlive the cursor.
     pub unsafe fn new(list: *const SkipList) -> Cursor {
-        Cursor { list, node: ptr::null_mut() }
+        Cursor {
+            list,
+            node: ptr::null_mut(),
+        }
     }
     pub fn valid(&self) -> bool {
         !self.node.is_null()
@@ -207,11 +223,17 @@ mod tests {
         c.seek_to_first();
         let mut got = Vec::new();
         while c.valid() {
-            got.push(u32::from_be_bytes(key::user_key(c.key()).try_into().unwrap()));
+            got.push(u32::from_be_bytes(
+                key::user_key(c.key()).try_into().unwrap(),
+            ));
             c.next();
         }
         assert_eq!(got, keys);
-        c.seek(&internal_key(&500u32.to_be_bytes(), u64::MAX >> 8, ValueType::Value));
+        c.seek(&internal_key(
+            &500u32.to_be_bytes(),
+            u64::MAX >> 8,
+            ValueType::Value,
+        ));
         assert_eq!(key::user_key(c.key()), 500u32.to_be_bytes());
     }
 
@@ -222,7 +244,10 @@ mod tests {
             let l = l.clone();
             std::thread::spawn(move || {
                 for i in 0..20000u32 {
-                    l.insert(&internal_key(&i.to_be_bytes(), 1, ValueType::Value), &i.to_le_bytes());
+                    l.insert(
+                        &internal_key(&i.to_be_bytes(), 1, ValueType::Value),
+                        &i.to_le_bytes(),
+                    );
                 }
             })
         };

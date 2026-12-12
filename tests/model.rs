@@ -41,7 +41,12 @@ fn val(k: u16, v: u16) -> Vec<u8> {
 }
 
 fn scan(db: &Db, ro: ReadOptions, lo: u16, hi: u16) -> Vec<(Vec<u8>, Vec<u8>)> {
-    let mut it = db.iter(ReadOptions { upper_bound: Some(key(hi as u64)), ..ro }).unwrap();
+    let mut it = db
+        .iter(ReadOptions {
+            upper_bound: Some(key(hi as u64)),
+            ..ro
+        })
+        .unwrap();
     it.seek(&key(lo as u64));
     it.collect_remaining().unwrap()
 }
@@ -58,6 +63,7 @@ proptest! {
         opts.l1_max_bytes = 16 << 10;
         let mut db = Db::open("/db", opts.clone()).unwrap();
         let mut model: BTreeMap<Vec<u8>, Vec<u8>> = BTreeMap::new();
+        #[allow(clippy::type_complexity)]
         let mut snap: Option<(Snapshot, BTreeMap<Vec<u8>, Vec<u8>>)> = None;
         for op in ops {
             match op {

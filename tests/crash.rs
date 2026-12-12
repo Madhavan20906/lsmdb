@@ -46,7 +46,14 @@ fn random_op(rng: &mut StdRng, keys: u64, gen: u64) -> Op {
             (0..rng.gen_range(1..20))
                 .map(|_| {
                     let k = rng.gen_range(0..keys);
-                    (k, if rng.gen_bool(0.8) { Some(value(k, gen)) } else { None })
+                    (
+                        k,
+                        if rng.gen_bool(0.8) {
+                            Some(value(k, gen))
+                        } else {
+                            None
+                        },
+                    )
                 })
                 .collect(),
         ),
@@ -105,7 +112,11 @@ fn crash_between_writes_keeps_exactly_acknowledged_writes() {
         let mut gen = 0;
         for round in 0..4 {
             let db = Db::open("/db", fault_options(&fs)).unwrap();
-            assert_eq!(dump(&db), model, "seed {seed} round {round}: state after recovery");
+            assert_eq!(
+                dump(&db),
+                model,
+                "seed {seed} round {round}: state after recovery"
+            );
             let n = rng.gen_range(0..1500);
             for _ in 0..n {
                 gen += 1;
@@ -194,7 +205,9 @@ fn unsynced_writes_recover_to_a_prefix() {
         crash(db, &fs);
         let db = Db::open("/db", fault_options(&fs)).unwrap();
         let got = dump(&db);
-        let prefix = (last_synced..states.len()).rev().find(|&k| states[k] == got);
+        let prefix = (last_synced..states.len())
+            .rev()
+            .find(|&k| states[k] == got);
         assert!(
             prefix.is_some(),
             "seed {seed}: recovered state is not a prefix of the writes at or after the last sync ({last_synced})"

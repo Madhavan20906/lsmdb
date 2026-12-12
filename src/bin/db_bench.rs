@@ -36,7 +36,10 @@ fn parse_args() -> Args {
         reads: None,
         value_size: 100,
         key_size: 16,
-        benchmarks: "fillseq,fillrandom,overwrite,readrandom,readseq".split(',').map(String::from).collect(),
+        benchmarks: "fillseq,fillrandom,overwrite,readrandom,readseq"
+            .split(',')
+            .map(String::from)
+            .collect(),
         threads: 1,
         cache_size: 8 << 20,
         write_buffer_size: 4 << 20,
@@ -49,7 +52,10 @@ fn parse_args() -> Args {
             Some((f, v)) => (f.to_string(), v.to_string()),
             None => {
                 i += 1;
-                (argv[i - 1].clone(), argv.get(i).cloned().unwrap_or_default())
+                (
+                    argv[i - 1].clone(),
+                    argv.get(i).cloned().unwrap_or_default(),
+                )
             }
         };
         i += 1;
@@ -193,7 +199,11 @@ fn open(a: &Args, fresh: bool) -> Arc<Db> {
     if fresh {
         let _ = std::fs::remove_dir_all(&a.db);
     }
-    let opts = Options { block_cache_bytes: a.cache_size, write_buffer_size: a.write_buffer_size, ..Options::default() };
+    let opts = Options {
+        block_cache_bytes: a.cache_size,
+        write_buffer_size: a.write_buffer_size,
+        ..Options::default()
+    };
     Arc::new(Db::open(&a.db, opts).expect("open db"))
 }
 
@@ -236,7 +246,11 @@ fn write_bench(a: &Args, name: &str, db: &Arc<Db>, seq: bool, n: u64, sync: bool
         let per = n / threads as u64;
         let mut bytes = 0;
         for i in 0..per {
-            let k = if seq { t as u64 * per + i } else { rng.next() % num };
+            let k = if seq {
+                t as u64 * per + i
+            } else {
+                rng.next() % num
+            };
             let key = make_key(k, key_size);
             let val = make_value(&mut rng, value_size);
             let mut b = WriteBatch::new();
@@ -290,7 +304,11 @@ fn read_random(a: &Args, name: &str, db: &Arc<Db>, missing: bool) -> Report {
         }
         bytes
     });
-    eprintln!("{name}: {} of {} keys found", found.load(std::sync::atomic::Ordering::Relaxed), lat.0.len());
+    eprintln!(
+        "{name}: {} of {} keys found",
+        found.load(std::sync::atomic::Ordering::Relaxed),
+        lat.0.len()
+    );
     Report {
         name: name.into(),
         ops: lat.0.len() as u64,
@@ -391,7 +409,11 @@ fn main() {
                 let d = db.get_or_insert_with(|| open(&a, false)).clone();
                 let t = Instant::now();
                 d.compact_all().unwrap();
-                println!("compact      : {:.2} s, levels {:?}", t.elapsed().as_secs_f64(), d.level_summary());
+                println!(
+                    "compact      : {:.2} s, levels {:?}",
+                    t.elapsed().as_secs_f64(),
+                    d.level_summary()
+                );
                 continue;
             }
             "sleep" => {

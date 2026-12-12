@@ -13,7 +13,9 @@
 use crate::block::{Block, BlockBuilder, BlockIter};
 use crate::bloom;
 use crate::cache::BlockCache;
-use crate::coding::{decode_fixed32, decode_fixed64, put_fixed32, put_fixed64, put_varint64, Decoder};
+use crate::coding::{
+    decode_fixed32, decode_fixed64, put_fixed32, put_fixed64, put_varint64, Decoder,
+};
 use crate::error::{corruption, Error, Result};
 use crate::fs::{RandomAccessFile, WritableFile};
 use crate::iter::InternalIterator;
@@ -23,7 +25,7 @@ use crate::memtable::Lookup;
 use crate::stats::Stats;
 use std::sync::Arc;
 
-const MAGIC: u64 = 0x4c534d4442_7462_6c; // "LSMDBtbl"
+const MAGIC: u64 = 0x4c53_4d44_4274_626c; // "LSMDBtbl"
 const FOOTER_SIZE: usize = 40;
 const TRAILER_SIZE: usize = 5;
 
@@ -56,7 +58,11 @@ pub struct TableOptions {
 
 impl Default for TableOptions {
     fn default() -> Self {
-        TableOptions { block_size: 4096, restart_interval: 16, bloom_bits_per_key: 10 }
+        TableOptions {
+            block_size: 4096,
+            restart_interval: 16,
+            bloom_bits_per_key: 10,
+        }
     }
 }
 
@@ -102,7 +108,10 @@ impl TableBuilder {
     }
 
     fn write_block(&mut self, contents: &[u8]) -> Result<BlockHandle> {
-        let handle = BlockHandle { offset: self.offset, size: contents.len() as u64 };
+        let handle = BlockHandle {
+            offset: self.offset,
+            size: contents.len() as u64,
+        };
         let mut trailer = Vec::with_capacity(TRAILER_SIZE);
         trailer.push(0u8);
         put_fixed32(&mut trailer, crc_of(&[contents, &[0u8]]));
@@ -194,14 +203,29 @@ impl Table {
         if decode_fixed64(&footer[32..]) != MAGIC {
             return corruption(format!("table {number}: bad magic"));
         }
-        let fh = BlockHandle { offset: decode_fixed64(&footer[0..]), size: decode_fixed64(&footer[8..]) };
-        let ih = BlockHandle { offset: decode_fixed64(&footer[16..]), size: decode_fixed64(&footer[24..]) };
-        if fh.offset + fh.size + TRAILER_SIZE as u64 > size || ih.offset + ih.size + TRAILER_SIZE as u64 > size {
+        let fh = BlockHandle {
+            offset: decode_fixed64(&footer[0..]),
+            size: decode_fixed64(&footer[8..]),
+        };
+        let ih = BlockHandle {
+            offset: decode_fixed64(&footer[16..]),
+            size: decode_fixed64(&footer[24..]),
+        };
+        if fh.offset + fh.size + TRAILER_SIZE as u64 > size
+            || ih.offset + ih.size + TRAILER_SIZE as u64 > size
+        {
             return corruption(format!("table {number}: bad footer handles"));
         }
         let filter = read_raw_block(&*file, fh, &stats)?;
         let index = Arc::new(Block::new(read_raw_block(&*file, ih, &stats)?)?);
-        Ok(Table { file, number, index, filter, cache, stats })
+        Ok(Table {
+            file,
+            number,
+            index,
+            filter,
+            cache,
+            stats,
+        })
     }
 
     fn block(&self, h: BlockHandle) -> Result<Arc<Block>> {
@@ -242,7 +266,8 @@ impl Table {
         it.seek(lookup);
         it.status()?;
         if it.valid() {
-            let p = key::parse(it.key()).ok_or_else(|| Error::Corruption("bad internal key".into()))?;
+            let p =
+                key::parse(it.key()).ok_or_else(|| Error::Corruption("bad internal key".into()))?;
             if p.user_key == uk {
                 return Ok(match p.vtype {
                     key::ValueType::Value => Lookup::Found(it.value().to_vec()),
@@ -254,7 +279,12 @@ impl Table {
     }
 
     pub fn iter(self: &Arc<Self>) -> TableIterator {
-        TableIterator { table: self.clone(), index: self.index.iter(), data: None, err: None }
+        TableIterator {
+            table: self.clone(),
+            index: self.index.iter(),
+            data: None,
+            err: None,
+        }
     }
 }
 
@@ -350,26 +380,54 @@ mod tests {
 
     fn build(fs: &FaultFs, n: u32) -> Arc<Table> {
         let p = Path::new("/t/1.sst");
-        let mut b = TableBuilder::new(fs.create(p).unwrap(), TableOptions { block_size: 256, ..Default::default() });
+        let mut b = TableBuilder::new(
+            fs.create(p).unwrap(),
+            TableOptions {
+                block_size: 256,
+                ..Default::default()
+            },
+        );
         for i in 0..n {
             let k = format!("key{:06}", i);
-            b.add(&internal_key(k.as_bytes(), 10, ValueType::Value), format!("val{i}").as_bytes()).unwrap();
+            b.add(
+                &internal_key(k.as_bytes(), 10, ValueType::Value),
+                format!("val{i}").as_bytes(),
+            )
+            .unwrap();
             if i % 10 == 0 {
-                b.add(&internal_key(k.as_bytes(), 5, ValueType::Deletion), b"").unwrap();
+                b.add(&internal_key(k.as_bytes(), 5, ValueType::Deletion), b"")
+                    .unwrap();
             }
         }
         b.finish().unwrap();
         let stats = Arc::new(Stats::default());
-        Arc::new(Table::open(fs.open(p).unwrap(), 1, Some(Arc::new(BlockCache::new(1 << 20))), stats).unwrap())
+        Arc::new(
+            Table::open(
+                fs.open(p).unwrap(),
+                1,
+                Some(Arc::new(BlockCache::new(1 << 20))),
+                stats,
+            )
+            .unwrap(),
+        )
     }
 
     #[test]
     fn point_lookups() {
         let fs = FaultFs::new(1);
         let t = build(&fs, 1000);
-        assert_eq!(t.get(&lookup_key(b"key000123", 100)).unwrap(), Lookup::Found(b"val123".to_vec()));
-        assert_eq!(t.get(&lookup_key(b"key000120", 7)).unwrap(), Lookup::Deleted);
-        assert_eq!(t.get(&lookup_key(b"key000121", 7)).unwrap(), Lookup::NotFound);
+        assert_eq!(
+            t.get(&lookup_key(b"key000123", 100)).unwrap(),
+            Lookup::Found(b"val123".to_vec())
+        );
+        assert_eq!(
+            t.get(&lookup_key(b"key000120", 7)).unwrap(),
+            Lookup::Deleted
+        );
+        assert_eq!(
+            t.get(&lookup_key(b"key000121", 7)).unwrap(),
+            Lookup::NotFound
+        );
         assert_eq!(t.get(&lookup_key(b"nope", 100)).unwrap(), Lookup::NotFound);
     }
 
@@ -396,7 +454,8 @@ mod tests {
         let p = Path::new("/t/2.sst");
         let mut b = TableBuilder::new(fs.create(p).unwrap(), TableOptions::default());
         for i in 0..100u32 {
-            b.add(&internal_key(&i.to_be_bytes(), 1, ValueType::Value), b"v").unwrap();
+            b.add(&internal_key(&i.to_be_bytes(), 1, ValueType::Value), b"v")
+                .unwrap();
         }
         b.finish().unwrap();
         let mut data = fs.read_all(p).unwrap();
@@ -404,7 +463,9 @@ mod tests {
         let p2 = Path::new("/t/3.sst");
         let mut w = fs.create(p2).unwrap();
         w.append(&data).unwrap();
-        let t = Arc::new(Table::open(fs.open(p2).unwrap(), 3, None, Arc::new(Stats::default())).unwrap());
+        let t = Arc::new(
+            Table::open(fs.open(p2).unwrap(), 3, None, Arc::new(Stats::default())).unwrap(),
+        );
         let mut it = t.iter();
         it.seek_to_first();
         assert!(it.status().is_err());

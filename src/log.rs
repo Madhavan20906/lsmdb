@@ -81,7 +81,10 @@ pub fn read_log(fs: &dyn FileSystem, path: &Path) -> Result<LogContents> {
         records.push(payload.to_vec());
         pos += HEADER + len;
     }
-    Ok(LogContents { records, dropped_bytes: data.len() - pos })
+    Ok(LogContents {
+        records,
+        dropped_bytes: data.len() - pos,
+    })
 }
 
 #[cfg(test)]

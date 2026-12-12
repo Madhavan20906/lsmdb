@@ -28,7 +28,13 @@ impl TableCache {
         block_cache: Option<Arc<BlockCache>>,
         stats: Arc<Stats>,
     ) -> Self {
-        TableCache { dir, fs, block_cache, stats, tables: Mutex::new(HashMap::new()) }
+        TableCache {
+            dir,
+            fs,
+            block_cache,
+            stats,
+            tables: Mutex::new(HashMap::new()),
+        }
     }
 
     pub fn get(&self, number: u64) -> Result<Arc<Table>> {
@@ -37,8 +43,19 @@ impl TableCache {
         }
         // Open outside the lock; a racing opener just wins or loses the insert.
         let file = self.fs.open(&table_file_name(&self.dir, number))?;
-        let t = Arc::new(Table::open(file, number, self.block_cache.clone(), self.stats.clone())?);
-        Ok(self.tables.lock().unwrap().entry(number).or_insert(t).clone())
+        let t = Arc::new(Table::open(
+            file,
+            number,
+            self.block_cache.clone(),
+            self.stats.clone(),
+        )?);
+        Ok(self
+            .tables
+            .lock()
+            .unwrap()
+            .entry(number)
+            .or_insert(t)
+            .clone())
     }
 
     pub fn evict(&self, number: u64) {

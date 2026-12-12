@@ -30,7 +30,10 @@ pub struct MergingIterator {
 
 impl MergingIterator {
     pub fn new(children: Vec<BoxIter>) -> Self {
-        MergingIterator { children, current: None }
+        MergingIterator {
+            children,
+            current: None,
+        }
     }
 
     fn find_smallest(&mut self) {
@@ -106,7 +109,9 @@ impl InternalIterator for VecIter {
         self.pos = 0;
     }
     fn seek(&mut self, target: &[u8]) {
-        self.pos = self.items.partition_point(|(k, _)| key::compare(k, target) == Ordering::Less);
+        self.pos = self
+            .items
+            .partition_point(|(k, _)| key::compare(k, target) == Ordering::Less);
     }
     fn next(&mut self) {
         self.pos += 1;
@@ -126,14 +131,21 @@ mod tests {
 
     fn vi(keys: &[(&str, u64)]) -> BoxIter {
         Box::new(VecIter {
-            items: keys.iter().map(|(k, s)| (internal_key(k.as_bytes(), *s, ValueType::Value), vec![])).collect(),
+            items: keys
+                .iter()
+                .map(|(k, s)| (internal_key(k.as_bytes(), *s, ValueType::Value), vec![]))
+                .collect(),
             pos: 0,
         })
     }
 
     #[test]
     fn merges_in_order() {
-        let mut m = MergingIterator::new(vec![vi(&[("a", 3), ("c", 1)]), vi(&[("a", 5), ("b", 2)]), vi(&[])]);
+        let mut m = MergingIterator::new(vec![
+            vi(&[("a", 3), ("c", 1)]),
+            vi(&[("a", 5), ("b", 2)]),
+            vi(&[]),
+        ]);
         m.seek_to_first();
         let mut got = Vec::new();
         while m.valid() {
@@ -141,6 +153,14 @@ mod tests {
             got.push((String::from_utf8(p.user_key.to_vec()).unwrap(), p.seq));
             m.next();
         }
-        assert_eq!(got, vec![("a".into(), 5), ("a".into(), 3), ("b".into(), 2), ("c".into(), 1)]);
+        assert_eq!(
+            got,
+            vec![
+                ("a".into(), 5),
+                ("a".into(), 3),
+                ("b".into(), 2),
+                ("c".into(), 1)
+            ]
+        );
     }
 }

@@ -17,7 +17,10 @@ pub fn small_options() -> Options {
 }
 
 pub fn fault_options(fs: &FaultFs) -> Options {
-    Options { fs: Arc::new(fs.clone()), ..small_options() }
+    Options {
+        fs: Arc::new(fs.clone()),
+        ..small_options()
+    }
 }
 
 pub fn key(i: u64) -> Vec<u8> {

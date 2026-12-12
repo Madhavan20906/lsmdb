@@ -88,7 +88,11 @@ pub fn parse(ikey: &[u8]) -> Option<ParsedKey<'_>> {
         return None;
     }
     let t = tag(ikey);
-    Some(ParsedKey { user_key: user_key(ikey), seq: t >> 8, vtype: ValueType::from_u8((t & 0xff) as u8)? })
+    Some(ParsedKey {
+        user_key: user_key(ikey),
+        seq: t >> 8,
+        vtype: ValueType::from_u8((t & 0xff) as u8)?,
+    })
 }
 
 /// The ordering used everywhere inside the engine.
@@ -119,6 +123,9 @@ mod tests {
         assert_eq!(compare(&a5, &a5d), Ordering::Less);
         assert_eq!(compare(&a1, &b0), Ordering::Less);
         let p = parse(&a5d).unwrap();
-        assert_eq!((p.user_key, p.seq, p.vtype), (&b"a"[..], 5, ValueType::Deletion));
+        assert_eq!(
+            (p.user_key, p.seq, p.vtype),
+            (&b"a"[..], 5, ValueType::Deletion)
+        );
     }
 }

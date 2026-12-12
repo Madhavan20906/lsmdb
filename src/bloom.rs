@@ -85,7 +85,9 @@ mod tests {
         for i in 0..n {
             assert!(may_contain(&f, &i.to_be_bytes()));
         }
-        let fp = (n..n * 3).filter(|i| may_contain(&f, &i.to_be_bytes())).count();
+        let fp = (n..n * 3)
+            .filter(|i| may_contain(&f, &i.to_be_bytes()))
+            .count();
         let rate = fp as f64 / (2 * n) as f64;
         assert!(rate < 0.02, "false positive rate {rate}");
     }

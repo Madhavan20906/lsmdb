@@ -27,7 +27,9 @@ impl Default for WriteBatch {
 
 impl WriteBatch {
     pub fn new() -> Self {
-        WriteBatch { rep: vec![0; HEADER] }
+        WriteBatch {
+            rep: vec![0; HEADER],
+        }
     }
 
     pub fn put(&mut self, key: &[u8], value: &[u8]) {
@@ -91,14 +93,21 @@ impl WriteBatch {
 
     /// Calls `f(seq, type, key, value)` for every record, assigning sequence
     /// numbers consecutively from the batch's base sequence.
-    pub fn for_each(&self, mut f: impl FnMut(SequenceNumber, ValueType, &[u8], &[u8])) -> Result<()> {
+    pub fn for_each(
+        &self,
+        mut f: impl FnMut(SequenceNumber, ValueType, &[u8], &[u8]),
+    ) -> Result<()> {
         let mut d = Decoder::new(&self.rep[HEADER..]);
         let mut seq = self.sequence();
         let mut found = 0;
         while !d.is_empty() {
             let t = d.byte().and_then(ValueType::from_u8);
-            let Some(t) = t else { return corruption("bad write batch tag") };
-            let Some(k) = d.length_prefixed() else { return corruption("bad write batch key") };
+            let Some(t) = t else {
+                return corruption("bad write batch tag");
+            };
+            let Some(k) = d.length_prefixed() else {
+                return corruption("bad write batch key");
+            };
             let v: &[u8] = match t {
                 ValueType::Value => match d.length_prefixed() {
                     Some(v) => v,
@@ -129,7 +138,8 @@ mod tests {
         b.set_sequence(100);
         let b2 = WriteBatch::from_data(b.data()).unwrap();
         let mut got = Vec::new();
-        b2.for_each(|s, t, k, v| got.push((s, t, k.to_vec(), v.to_vec()))).unwrap();
+        b2.for_each(|s, t, k, v| got.push((s, t, k.to_vec(), v.to_vec())))
+            .unwrap();
         assert_eq!(
             got,
             vec![

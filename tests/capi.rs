@@ -7,7 +7,14 @@ use std::ptr;
 unsafe fn get(db: *mut lsmdb_t, snap: *const lsmdb_snapshot_t, k: &str) -> Option<Vec<u8>> {
     let mut err: *mut c_char = ptr::null_mut();
     let mut len = 0;
-    let v = lsmdb_get(db, snap, k.as_ptr() as *const c_char, k.len(), &mut len, &mut err);
+    let v = lsmdb_get(
+        db,
+        snap,
+        k.as_ptr() as *const c_char,
+        k.len(),
+        &mut len,
+        &mut err,
+    );
     assert!(err.is_null());
     if v.is_null() {
         return None;
@@ -27,7 +34,10 @@ fn c_api_roundtrip() {
         let db = lsmdb_open(path.as_ptr(), &opts, &mut err);
         assert!(err.is_null() && !db.is_null());
 
-        assert_eq!(lsmdb_put(db, "a".as_ptr() as _, 1, "1".as_ptr() as _, 1, 1, &mut err), 1);
+        assert_eq!(
+            lsmdb_put(db, "a".as_ptr() as _, 1, "1".as_ptr() as _, 1, 1, &mut err),
+            1
+        );
         let snap = lsmdb_snapshot_create(db);
         let b = lsmdb_writebatch_create();
         lsmdb_writebatch_put(b, "a".as_ptr() as _, 1, "2".as_ptr() as _, 1);

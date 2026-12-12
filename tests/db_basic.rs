@@ -57,7 +57,10 @@ fn compaction_builds_levels_and_keeps_data() {
     }
     db.wait_for_compactions().unwrap();
     let levels = db.level_summary();
-    assert!(levels[1..].iter().any(|l| l.0 > 0), "expected data below L0: {levels:?}");
+    assert!(
+        levels[1..].iter().any(|l| l.0 > 0),
+        "expected data below L0: {levels:?}"
+    );
     assert!(levels[0].0 < 4, "L0 should be compacted: {levels:?}");
     for (k, v) in &model {
         assert_eq!(db.get(k).unwrap().as_ref(), Some(v));
@@ -84,8 +87,15 @@ fn compact_all_drops_overwritten_and_deleted_data() {
     let nonempty: Vec<usize> = (0..levels.len()).filter(|&l| levels[l].0 > 0).collect();
     assert_eq!(nonempty.len(), 1, "everything in one level: {levels:?}");
     // 1000 live keys of ~65 bytes each; 3 generations + tombstones would be far bigger.
-    let live_bytes: u64 = (1000..2000).map(|i| (key(i).len() + value(i, 2).len() + 8) as u64).sum();
-    assert!(db.sst_bytes() < live_bytes * 2, "sst {} live {}", db.sst_bytes(), live_bytes);
+    let live_bytes: u64 = (1000..2000)
+        .map(|i| (key(i).len() + value(i, 2).len() + 8) as u64)
+        .sum();
+    assert!(
+        db.sst_bytes() < live_bytes * 2,
+        "sst {} live {}",
+        db.sst_bytes(),
+        live_bytes
+    );
     let mut it = db.iter(ReadOptions::default()).unwrap();
     it.seek_to_first();
     let all = it.collect_remaining().unwrap();
@@ -110,7 +120,10 @@ fn snapshots_see_a_frozen_view_across_compaction() {
         }
     }
     db.compact_all().unwrap();
-    let ro = ReadOptions { snapshot: Some(snap.clone()), ..Default::default() };
+    let ro = ReadOptions {
+        snapshot: Some(snap.clone()),
+        ..Default::default()
+    };
     for i in 0..1000 {
         assert_eq!(db.get_with(&key(i), &ro).unwrap(), Some(value(i, 0)));
         let now = db.get(&key(i)).unwrap();
@@ -133,9 +146,19 @@ fn range_iteration_with_bounds() {
     for i in 250..300 {
         db.delete(&key(i)).unwrap();
     }
-    let mut it = db.iter(ReadOptions { upper_bound: Some(key(320)), ..Default::default() }).unwrap();
+    let mut it = db
+        .iter(ReadOptions {
+            upper_bound: Some(key(320)),
+            ..Default::default()
+        })
+        .unwrap();
     it.seek(&key(240));
-    let got: Vec<Vec<u8>> = it.collect_remaining().unwrap().into_iter().map(|e| e.0).collect();
+    let got: Vec<Vec<u8>> = it
+        .collect_remaining()
+        .unwrap()
+        .into_iter()
+        .map(|e| e.0)
+        .collect();
     let want: Vec<Vec<u8>> = (240..250).chain(300..320).map(key).collect();
     assert_eq!(got, want);
 }
@@ -183,7 +206,10 @@ fn concurrent_writers_and_readers() {
                 for round in 0..20 {
                     // A snapshot must show, for each writer, a prefix of its keys.
                     let snap = db.snapshot();
-                    let ro = ReadOptions { snapshot: Some(snap), ..Default::default() };
+                    let ro = ReadOptions {
+                        snapshot: Some(snap),
+                        ..Default::default()
+                    };
                     let mut it = db.iter(ro).unwrap();
                     it.seek_to_first();
                     let keys = it.collect_remaining().unwrap();
@@ -191,7 +217,10 @@ fn concurrent_writers_and_readers() {
                     for (k, v) in keys {
                         let n: u64 = std::str::from_utf8(&k[3..]).unwrap().parse().unwrap();
                         let (t, i) = (n / 100_000, n % 100_000);
-                        assert_eq!(i, per_writer[t as usize], "round {round}: gap in writer {t}");
+                        assert_eq!(
+                            i, per_writer[t as usize],
+                            "round {round}: gap in writer {t}"
+                        );
                         assert_eq!(v, value(n, 0));
                         per_writer[t as usize] += 1;
                     }

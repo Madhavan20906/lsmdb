@@ -137,7 +137,9 @@ pub unsafe extern "C" fn lsmdb_open(
             o.block_cache_bytes = c.block_cache_bytes;
             o.bloom_bits_per_key = c.bloom_bits_per_key.max(0) as usize;
         }
-        Ok(Box::into_raw(Box::new(lsmdb_t { db: Db::open(path, o)? })))
+        Ok(Box::into_raw(Box::new(lsmdb_t {
+            db: Db::open(path, o)?,
+        })))
     })
 }
 
@@ -197,7 +199,10 @@ pub unsafe extern "C" fn lsmdb_get(
     errptr: *mut *mut c_char,
 ) -> *mut c_char {
     guard(errptr, ptr::null_mut(), || {
-        let ro = ReadOptions { snapshot: snap.as_ref().map(|s| s.snap.clone()), ..Default::default() };
+        let ro = ReadOptions {
+            snapshot: snap.as_ref().map(|s| s.snap.clone()),
+            ..Default::default()
+        };
         match (*db).db.get_with(slice(key, klen), &ro)? {
             Some(v) => {
                 *vlen = v.len();
@@ -219,7 +224,9 @@ pub unsafe extern "C" fn lsmdb_write(
     errptr: *mut *mut c_char,
 ) -> c_int {
     guard(errptr, 0, || {
-        (*db).db.write((*batch).batch.clone(), WriteOptions { sync: sync != 0 })?;
+        (*db)
+            .db
+            .write((*batch).batch.clone(), WriteOptions { sync: sync != 0 })?;
         Ok(1)
     })
 }
@@ -244,7 +251,9 @@ pub unsafe extern "C" fn lsmdb_last_sequence(db: *mut lsmdb_t) -> u64 {
 
 #[no_mangle]
 pub extern "C" fn lsmdb_writebatch_create() -> *mut lsmdb_writebatch_t {
-    Box::into_raw(Box::new(lsmdb_writebatch_t { batch: WriteBatch::new() }))
+    Box::into_raw(Box::new(lsmdb_writebatch_t {
+        batch: WriteBatch::new(),
+    }))
 }
 
 #[no_mangle]
@@ -266,7 +275,11 @@ pub unsafe extern "C" fn lsmdb_writebatch_put(
 }
 
 #[no_mangle]
-pub unsafe extern "C" fn lsmdb_writebatch_delete(b: *mut lsmdb_writebatch_t, key: *const c_char, klen: usize) {
+pub unsafe extern "C" fn lsmdb_writebatch_delete(
+    b: *mut lsmdb_writebatch_t,
+    key: *const c_char,
+    klen: usize,
+) {
     (*b).batch.delete(slice(key, klen));
 }
 
@@ -284,7 +297,9 @@ pub unsafe extern "C" fn lsmdb_writebatch_count(b: *const lsmdb_writebatch_t) ->
 
 #[no_mangle]
 pub unsafe extern "C" fn lsmdb_snapshot_create(db: *mut lsmdb_t) -> *mut lsmdb_snapshot_t {
-    Box::into_raw(Box::new(lsmdb_snapshot_t { snap: (*db).db.snapshot() }))
+    Box::into_raw(Box::new(lsmdb_snapshot_t {
+        snap: (*db).db.snapshot(),
+    }))
 }
 
 #[no_mangle]
@@ -317,7 +332,9 @@ pub unsafe extern "C" fn lsmdb_iterator_create(
             snapshot: snap.as_ref().map(|s| s.snap.clone()),
             upper_bound: (!upper_bound.is_null()).then(|| slice(upper_bound, ub_len).to_vec()),
         };
-        Ok(Box::into_raw(Box::new(lsmdb_iterator_t { it: (*db).db.iter(ro)? })))
+        Ok(Box::into_raw(Box::new(lsmdb_iterator_t {
+            it: (*db).db.iter(ro)?,
+        })))
     })
 }
 
@@ -334,7 +351,11 @@ pub unsafe extern "C" fn lsmdb_iter_seek_to_first(it: *mut lsmdb_iterator_t) {
 }
 
 #[no_mangle]
-pub unsafe extern "C" fn lsmdb_iter_seek(it: *mut lsmdb_iterator_t, key: *const c_char, klen: usize) {
+pub unsafe extern "C" fn lsmdb_iter_seek(
+    it: *mut lsmdb_iterator_t,
+    key: *const c_char,
+    klen: usize,
+) {
     (*it).it.seek(slice(key, klen));
 }
 
@@ -349,14 +370,20 @@ pub unsafe extern "C" fn lsmdb_iter_next(it: *mut lsmdb_iterator_t) {
 }
 
 #[no_mangle]
-pub unsafe extern "C" fn lsmdb_iter_key(it: *const lsmdb_iterator_t, len: *mut usize) -> *const c_char {
+pub unsafe extern "C" fn lsmdb_iter_key(
+    it: *const lsmdb_iterator_t,
+    len: *mut usize,
+) -> *const c_char {
     let k = (*it).it.key();
     *len = k.len();
     k.as_ptr() as *const c_char
 }
 
 #[no_mangle]
-pub unsafe extern "C" fn lsmdb_iter_value(it: *const lsmdb_iterator_t, len: *mut usize) -> *const c_char {
+pub unsafe extern "C" fn lsmdb_iter_value(
+    it: *const lsmdb_iterator_t,
+    len: *mut usize,
+) -> *const c_char {
     let v = (*it).it.value();
     *len = v.len();
     v.as_ptr() as *const c_char
@@ -364,6 +391,9 @@ pub unsafe extern "C" fn lsmdb_iter_value(it: *const lsmdb_iterator_t, len: *mut
 
 /// Returns 1 if the iterator has seen no error, else 0 with `*errptr` set.
 #[no_mangle]
-pub unsafe extern "C" fn lsmdb_iter_status(it: *const lsmdb_iterator_t, errptr: *mut *mut c_char) -> c_int {
+pub unsafe extern "C" fn lsmdb_iter_status(
+    it: *const lsmdb_iterator_t,
+    errptr: *mut *mut c_char,
+) -> c_int {
     guard(errptr, 0, || (*it).it.status().map(|_| 1))
 }

@@ -95,8 +95,14 @@ impl RandomAccessFile for PosixRandom {
 
 impl FileSystem for PosixFs {
     fn create(&self, path: &Path) -> Result<Box<dyn WritableFile>> {
-        let f = OpenOptions::new().write(true).create(true).truncate(true).open(path)?;
-        Ok(Box::new(PosixWritable { w: BufWriter::with_capacity(64 * 1024, f) }))
+        let f = OpenOptions::new()
+            .write(true)
+            .create(true)
+            .truncate(true)
+            .open(path)?;
+        Ok(Box::new(PosixWritable {
+            w: BufWriter::with_capacity(64 * 1024, f),
+        }))
     }
     fn open(&self, path: &Path) -> Result<Arc<dyn RandomAccessFile>> {
         let f = File::open(path)?;
@@ -130,10 +136,17 @@ impl FileSystem for PosixFs {
         Ok(())
     }
     fn lock(&self, path: &Path) -> Result<Box<dyn Send + Sync>> {
-        let f = OpenOptions::new().write(true).create(true).truncate(false).open(path)?;
+        let f = OpenOptions::new()
+            .write(true)
+            .create(true)
+            .truncate(false)
+            .open(path)?;
         match f.try_lock() {
             Ok(()) => Ok(Box::new(f)),
-            Err(_) => Err(Error::Io(format!("{} is locked by another process", path.display()))),
+            Err(_) => Err(Error::Io(format!(
+                "{} is locked by another process",
+                path.display()
+            ))),
         }
     }
 }
@@ -328,7 +341,10 @@ struct FaultRandom {
 impl RandomAccessFile for FaultRandom {
     fn read_at(&self, offset: u64, len: usize) -> Result<Vec<u8>> {
         let s = self.fs.state.lock().unwrap();
-        let ino = s.inodes.get(&self.inode).ok_or_else(|| Error::Io("file gone".into()))?;
+        let ino = s
+            .inodes
+            .get(&self.inode)
+            .ok_or_else(|| Error::Io("file gone".into()))?;
         let start = offset as usize;
         let end = start + len;
         if end > ino.data.len() {
@@ -347,10 +363,20 @@ impl FileSystem for FaultFs {
         s.tick(None)?;
         let id = s.next_inode;
         s.next_inode += 1;
-        s.inodes.insert(id, Inode { data: Vec::new(), synced_len: 0 });
+        s.inodes.insert(
+            id,
+            Inode {
+                data: Vec::new(),
+                synced_len: 0,
+            },
+        );
         s.names.insert(path.to_path_buf(), id);
         let gen = s.generation;
-        Ok(Box::new(FaultWritable { fs: self.clone(), inode: id, gen }))
+        Ok(Box::new(FaultWritable {
+            fs: self.clone(),
+            inode: id,
+            gen,
+        }))
     }
     fn open(&self, path: &Path) -> Result<Arc<dyn RandomAccessFile>> {
         let s = self.state.lock().unwrap();
@@ -359,7 +385,11 @@ impl FileSystem for FaultFs {
             .get(path)
             .ok_or_else(|| Error::Io(format!("{}: not found", path.display())))?;
         let size = s.inodes[&id].data.len() as u64;
-        Ok(Arc::new(FaultRandom { fs: self.clone(), inode: id, size }))
+        Ok(Arc::new(FaultRandom {
+            fs: self.clone(),
+            inode: id,
+            size,
+        }))
     }
     fn exists(&self, path: &Path) -> bool {
         self.state.lock().unwrap().names.contains_key(path)
@@ -397,8 +427,12 @@ impl FileSystem for FaultFs {
         let mut s = self.state.lock().unwrap();
         s.tick(None)?;
         let in_dir = |p: &PathBuf| p.parent() == Some(dir);
-        let mut durable: BTreeMap<PathBuf, u64> =
-            s.durable_names.iter().filter(|(p, _)| !in_dir(p)).map(|(p, i)| (p.clone(), *i)).collect();
+        let mut durable: BTreeMap<PathBuf, u64> = s
+            .durable_names
+            .iter()
+            .filter(|(p, _)| !in_dir(p))
+            .map(|(p, i)| (p.clone(), *i))
+            .collect();
         for (p, i) in s.names.iter().filter(|(p, _)| in_dir(p)) {
             durable.insert(p.clone(), *i);
         }

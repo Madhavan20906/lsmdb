@@ -157,7 +157,8 @@ impl BlockIter {
             *p += n;
             Some(v)
         };
-        let (Some(shared), Some(unshared), Some(vlen)) = (read(&mut p), read(&mut p), read(&mut p)) else {
+        let (Some(shared), Some(unshared), Some(vlen)) = (read(&mut p), read(&mut p), read(&mut p))
+        else {
             return self.corrupt();
         };
         let (shared, unshared, vlen) = (shared as usize, unshared as usize, vlen as usize);
@@ -239,8 +240,9 @@ mod tests {
     #[test]
     fn build_and_seek() {
         let mut b = BlockBuilder::new(4);
-        let keys: Vec<Vec<u8>> =
-            (0..100u32).map(|i| internal_key(format!("key{:05}", i * 2).as_bytes(), 1, ValueType::Value)).collect();
+        let keys: Vec<Vec<u8>> = (0..100u32)
+            .map(|i| internal_key(format!("key{:05}", i * 2).as_bytes(), 1, ValueType::Value))
+            .collect();
         for (i, k) in keys.iter().enumerate() {
             b.add(k, format!("v{i}").as_bytes());
         }

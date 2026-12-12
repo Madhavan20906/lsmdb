@@ -28,7 +28,9 @@ use crate::memtable::{Lookup, MemTable};
 use crate::stats::{Stats, StatsSnapshot};
 use crate::table::{TableBuilder, TableOptions};
 use crate::table_cache::{table_file_name, TableCache};
-use crate::version::{Compaction, FileMeta, LevelOptions, Version, VersionEdit, VersionSet, NUM_LEVELS};
+use crate::version::{
+    Compaction, FileMeta, LevelOptions, Version, VersionEdit, VersionSet, NUM_LEVELS,
+};
 use arc_swap::ArcSwap;
 use std::collections::{BTreeMap, HashSet, VecDeque};
 use std::path::{Path, PathBuf};
@@ -140,7 +142,10 @@ impl Snapshot {
 impl Clone for Snapshot {
     fn clone(&self) -> Self {
         *self.list.lock().unwrap().entry(self.seq).or_insert(0) += 1;
-        Snapshot { seq: self.seq, list: self.list.clone() }
+        Snapshot {
+            seq: self.seq,
+            list: self.list.clone(),
+        }
     }
 }
 
@@ -220,8 +225,14 @@ impl Db {
         fs.create_dir_all(&dir)?;
         let lock = fs.lock(&dir.join("LOCK"))?;
         let stats = Arc::new(Stats::default());
-        let block_cache = (opts.block_cache_bytes > 0).then(|| Arc::new(BlockCache::new(opts.block_cache_bytes)));
-        let tables = Arc::new(TableCache::new(dir.clone(), fs.clone(), block_cache.clone(), stats.clone()));
+        let block_cache =
+            (opts.block_cache_bytes > 0).then(|| Arc::new(BlockCache::new(opts.block_cache_bytes)));
+        let tables = Arc::new(TableCache::new(
+            dir.clone(),
+            fs.clone(),
+            block_cache.clone(),
+            stats.clone(),
+        ));
         let level_opts = LevelOptions {
             l0_compaction_trigger: opts.l0_compaction_trigger,
             l1_max_bytes: opts.l1_max_bytes,
@@ -230,10 +241,16 @@ impl Db {
         let mut versions = VersionSet::new(dir.clone(), fs.clone(), level_opts);
         let exists = versions.recover()?;
         if exists && opts.error_if_exists {
-            return Err(Error::InvalidArgument(format!("{} already exists", dir.display())));
+            return Err(Error::InvalidArgument(format!(
+                "{} already exists",
+                dir.display()
+            )));
         }
         if !exists && !opts.create_if_missing {
-            return Err(Error::InvalidArgument(format!("{} does not exist", dir.display())));
+            return Err(Error::InvalidArgument(format!(
+                "{} does not exist",
+                dir.display()
+            )));
         }
 
         let table_opts = TableOptions {
@@ -253,7 +270,11 @@ impl Db {
         versions.write_new_manifest()?;
 
         let mem = Arc::new(MemTable::new());
-        let sv = SuperVersion { mem: mem.clone(), imm: None, version: versions.current() };
+        let sv = SuperVersion {
+            mem: mem.clone(),
+            imm: None,
+            version: versions.current(),
+        };
         let last_seq = versions.last_sequence;
         let inner = Arc::new(Inner {
             dir,
@@ -286,9 +307,15 @@ impl Db {
         }
         let bg = {
             let inner = inner.clone();
-            std::thread::Builder::new().name("lsmdb-bg".into()).spawn(move || inner.background_loop())?
+            std::thread::Builder::new()
+                .name("lsmdb-bg".into())
+                .spawn(move || inner.background_loop())?
         };
-        Ok(Db { inner, bg: Some(bg), _lock: lock })
+        Ok(Db {
+            inner,
+            bg: Some(bg),
+            _lock: lock,
+        })
     }
 
     pub fn put(&self, key: &[u8], value: &[u8]) -> Result<()> {
@@ -331,7 +358,10 @@ impl Db {
         let mut l = self.inner.snapshots.lock().unwrap();
         let seq = self.inner.visible_seq.load(Ordering::Acquire);
         *l.entry(seq).or_insert(0) += 1;
-        Snapshot { seq, list: self.inner.snapshots.clone() }
+        Snapshot {
+            seq,
+            list: self.inner.snapshots.clone(),
+        }
     }
 
     /// A forward iterator over live keys, as of the snapshot in `opts` or now.
@@ -401,7 +431,9 @@ impl Db {
     /// (file count, bytes) for each level.
     pub fn level_summary(&self) -> Vec<(usize, u64)> {
         let v = self.inner.sv.load().version.clone();
-        (0..NUM_LEVELS).map(|l| (v.num_files(l), v.level_bytes(l))).collect()
+        (0..NUM_LEVELS)
+            .map(|l| (v.num_files(l), v.level_bytes(l)))
+            .collect()
     }
 
     /// Bytes of all live SSTables.
@@ -518,7 +550,12 @@ fn write_level0_table(
     fs.sync_dir(dir)?;
     Stats::add(&stats.flush_bytes_written, size);
     Stats::add(&stats.flushes, 1);
-    Ok(Some(FileMeta { number, size, smallest, largest }))
+    Ok(Some(FileMeta {
+        number,
+        size,
+        smallest,
+        largest,
+    }))
 }
 
 // ---------------------------------------------------------------------------
@@ -613,7 +650,9 @@ impl Inner {
     fn write_group(&self, batch: Option<WriteBatch>, sync: bool, force_switch: bool) -> Result<()> {
         let mut st = self.state.lock().unwrap();
         st = self.make_room(st, force_switch)?;
-        let Some(mut batch) = batch else { return Ok(()) };
+        let Some(mut batch) = batch else {
+            return Ok(());
+        };
         if batch.is_empty() {
             return Ok(());
         }
@@ -657,7 +696,11 @@ impl Inner {
 
     /// Ensures the memtable has space, freezing it (and switching WALs) when
     /// full and throttling writers when level 0 is backed up.
-    fn make_room<'a>(&'a self, mut st: MutexGuard<'a, State>, force: bool) -> Result<MutexGuard<'a, State>> {
+    fn make_room<'a>(
+        &'a self,
+        mut st: MutexGuard<'a, State>,
+        force: bool,
+    ) -> Result<MutexGuard<'a, State>> {
         let mut allow_delay = !force;
         let mut force = force;
         loop {
@@ -677,10 +720,8 @@ impl Inner {
                 st = self.state.lock().unwrap();
             } else if !force && st.mem.approximate_memory() < self.opts.write_buffer_size {
                 return Ok(st);
-            } else if st.imm.is_some() {
-                Stats::add(&self.stats.write_stalls, 1);
-                st = self.bg_cv.wait(st).unwrap();
-            } else if l0 >= self.opts.l0_stop_trigger {
+            } else if st.imm.is_some() || l0 >= self.opts.l0_stop_trigger {
+                // Previous memtable still flushing, or too many L0 files.
                 Stats::add(&self.stats.write_stalls, 1);
                 st = self.bg_cv.wait(st).unwrap();
             } else {
@@ -734,7 +775,9 @@ impl Inner {
             }
         }
         if r == Lookup::NotFound {
-            r = sv.version.get(&key::lookup_key(user_key, seq), &self.tables)?;
+            r = sv
+                .version
+                .get(&key::lookup_key(user_key, seq), &self.tables)?;
         }
         Ok(match r {
             Lookup::Found(v) => Some(v),
@@ -749,7 +792,9 @@ impl Inner {
         loop {
             while !st.shutting_down
                 && (st.bg_error.is_some()
-                    || !(st.imm.is_some() || st.manual_compaction || st.versions.needs_compaction()))
+                    || !(st.imm.is_some()
+                        || st.manual_compaction
+                        || st.versions.needs_compaction()))
             {
                 st = self.bg_cv.wait(st).unwrap();
             }
@@ -782,16 +827,28 @@ impl Inner {
     fn flush_imm(&self) -> Result<()> {
         let (imm, number, log_number) = {
             let mut st = self.state.lock().unwrap();
-            let Some(imm) = st.imm.clone() else { return Ok(()) };
+            let Some(imm) = st.imm.clone() else {
+                return Ok(());
+            };
             let n = st.versions.new_file_number();
             st.pending_outputs.insert(n);
             (imm, n, st.wal_number)
         };
-        let r = write_level0_table(&self.dir, &*self.fs, &imm, number, self.table_opts(), &self.stats);
+        let r = write_level0_table(
+            &self.dir,
+            &*self.fs,
+            &imm,
+            number,
+            self.table_opts(),
+            &self.stats,
+        );
         let mut st = self.state.lock().unwrap();
         st.pending_outputs.remove(&number);
         let meta = r?;
-        let mut edit = VersionEdit { log_number: Some(log_number), ..Default::default() };
+        let mut edit = VersionEdit {
+            log_number: Some(log_number),
+            ..Default::default()
+        };
         if let Some(m) = meta {
             edit.added.push((0, m));
         }
@@ -865,11 +922,12 @@ impl Inner {
         let result = (|| -> Result<()> {
             while input.valid() {
                 count += 1;
-                if count % 1024 == 0 {
+                if count.is_multiple_of(1024) {
                     self.flush_imm_if_pending()?;
                 }
                 let ikey = input.key();
-                let p = key::parse(ikey).ok_or_else(|| Error::Corruption("bad key in table".into()))?;
+                let p =
+                    key::parse(ikey).ok_or_else(|| Error::Corruption("bad key in table".into()))?;
                 let first = current_key.as_deref() != Some(p.user_key);
                 if first {
                     current_key = Some(p.user_key.to_vec());
@@ -885,7 +943,11 @@ impl Inner {
                 last_seq_for_key = p.seq;
                 if !(shadowed || dead_tombstone) {
                     // Only cut files between user keys, so no key spans two files.
-                    if first && builder.as_ref().is_some_and(|b| b.0.file_size() >= self.opts.max_file_size) {
+                    if first
+                        && builder
+                            .as_ref()
+                            .is_some_and(|b| b.0.file_size() >= self.opts.max_file_size)
+                    {
                         outputs.push(self.finish_output(builder.take().unwrap())?);
                     }
                     if builder.is_none() {
@@ -896,7 +958,12 @@ impl Inner {
                             n
                         };
                         let f = self.fs.create(&table_file_name(&self.dir, n))?;
-                        builder = Some((TableBuilder::new(f, self.table_opts()), n, ikey.to_vec(), Vec::new()));
+                        builder = Some((
+                            TableBuilder::new(f, self.table_opts()),
+                            n,
+                            ikey.to_vec(),
+                            Vec::new(),
+                        ));
                     }
                     let b = builder.as_mut().unwrap();
                     b.0.add(ikey, input.value())?;
@@ -950,7 +1017,12 @@ impl Inner {
     fn finish_output(&self, b: (TableBuilder, u64, Vec<u8>, Vec<u8>)) -> Result<FileMeta> {
         let (builder, number, smallest, largest) = b;
         let size = builder.finish()?;
-        Ok(FileMeta { number, size, smallest, largest })
+        Ok(FileMeta {
+            number,
+            size,
+            smallest,
+            largest,
+        })
     }
 
     /// Lets a long compaction yield to a waiting memtable flush so writers
@@ -966,7 +1038,9 @@ impl Inner {
     /// Deletes WALs, manifests and tables nothing refers to any more.
     fn delete_obsolete_files(&self, st: &mut State) {
         let live = st.versions.live_files();
-        let Ok(names) = self.fs.list(&self.dir) else { return };
+        let Ok(names) = self.fs.list(&self.dir) else {
+            return;
+        };
         for name in names {
             let keep = match parse_file_name(&name) {
                 Some(FileKind::Log(n)) => n >= st.versions.log_number || n == st.wal_number,
@@ -1013,7 +1087,11 @@ impl DbIterator {
                 match p.vtype {
                     ValueType::Deletion => skip = Some(p.user_key.to_vec()),
                     ValueType::Value => {
-                        if self.upper_bound.as_deref().is_some_and(|ub| p.user_key >= ub) {
+                        if self
+                            .upper_bound
+                            .as_deref()
+                            .is_some_and(|ub| p.user_key >= ub)
+                        {
                             break;
                         }
                         self.key.clear();
