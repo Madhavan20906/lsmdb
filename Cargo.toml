@@ -1,0 +1,27 @@
+[package]
+name = "lsmdb"
+version = "0.1.0"
+edition = "2021"
+description = "An LSM-tree key-value storage engine (WAL, skip-list memtable, SSTables, leveled compaction, MVCC snapshots) with a C API"
+license = "MIT"
+readme = "README.md"
+
+[lib]
+name = "lsmdb"
+crate-type = ["rlib", "staticlib", "cdylib"]
+
+[dependencies]
+crc32fast = "1.4"
+arc-swap = "1.7"
+
+[dev-dependencies]
+proptest = "1.5"
+rand = "0.8"
+tempfile = "3"
+
+[profile.release]
+debug = 1
+lto = "thin"
+
+[profile.test]
+opt-level = 2

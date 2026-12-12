@@ -1,0 +1,4 @@
+/target
+/bench-data
+*.log
+/go/lsmdb/*.test
