@@ -25,3 +25,4 @@ pub use db::{Db, DbIterator, Options, ReadOptions, Snapshot, WriteOptions};
 pub use error::{Error, Result};
 pub use fs::{FaultFs, FileSystem, PosixFs};
 pub use stats::StatsSnapshot;
+pub mod capi;
