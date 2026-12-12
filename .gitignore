@@ -2,3 +2,4 @@
 /bench-data
 *.log
 /go/lsmdb/*.test
+/examples/c/example

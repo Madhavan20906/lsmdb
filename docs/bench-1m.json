@@ -1,0 +1,260 @@
+{
+ "lsmdb": {
+  "fillseq": {
+   "name": "fillseq",
+   "ops": 1000000,
+   "secs": 1.9285,
+   "ops_per_sec": 518537.9,
+   "mb_per_sec": 57.36,
+   "p50_us": 0.855,
+   "p99_us": 4.625,
+   "p999_us": 15.851,
+   "max_us": 5439.294,
+   "write_amp": 3.183,
+   "write_amp_excl_wal": 1.985,
+   "tables_per_get": 0.0,
+   "blocks_read_per_get": 0.0,
+   "compactions": 11
+  },
+  "fillrandom": {
+   "name": "fillrandom",
+   "ops": 1000000,
+   "secs": 2.7446,
+   "ops_per_sec": 364345.7,
+   "mb_per_sec": 40.31,
+   "p50_us": 1.347,
+   "p99_us": 6.311,
+   "p999_us": 30.11,
+   "max_us": 9771.795,
+   "write_amp": 5.607,
+   "write_amp_excl_wal": 4.408,
+   "tables_per_get": 0.0,
+   "blocks_read_per_get": 0.0,
+   "compactions": 41
+  },
+  "overwrite": {
+   "name": "overwrite",
+   "ops": 1000000,
+   "secs": 2.6742,
+   "ops_per_sec": 373947.6,
+   "mb_per_sec": 41.37,
+   "p50_us": 1.279,
+   "p99_us": 4.776,
+   "p999_us": 26.31,
+   "max_us": 85163.272,
+   "write_amp": 7.792,
+   "write_amp_excl_wal": 6.593,
+   "tables_per_get": 0.0,
+   "blocks_read_per_get": 0.0,
+   "compactions": 64
+  },
+  "readrandom": {
+   "name": "readrandom",
+   "ops": 1000000,
+   "secs": 2.1383,
+   "ops_per_sec": 467667.2,
+   "mb_per_sec": 32.7,
+   "p50_us": 2.57,
+   "p99_us": 4.086,
+   "p999_us": 38.398,
+   "max_us": 175.569,
+   "write_amp": 0.0,
+   "write_amp_excl_wal": 0.0,
+   "tables_per_get": 1.454,
+   "blocks_read_per_get": 0.5735,
+   "compactions": 0
+  },
+  "readseq": {
+   "name": "readseq",
+   "ops": 631954,
+   "secs": 0.1107,
+   "ops_per_sec": 5708895.8,
+   "mb_per_sec": 631.55,
+   "p50_us": 0.069,
+   "p99_us": 2.282,
+   "p999_us": 3.502,
+   "max_us": 166.083,
+   "write_amp": 0.0,
+   "write_amp_excl_wal": 0.0,
+   "tables_per_get": 0.0,
+   "blocks_read_per_get": 0.0,
+   "compactions": 0
+  },
+  "fillsync": {
+   "name": "fillsync/1t",
+   "ops": 10000,
+   "secs": 0.9664,
+   "ops_per_sec": 10348.1,
+   "mb_per_sec": 1.14,
+   "p50_us": 92.354,
+   "p99_us": 147.717,
+   "p999_us": 538.669,
+   "max_us": 1647.314,
+   "write_amp": 2.212,
+   "write_amp_excl_wal": 1.014,
+   "tables_per_get": 0.0,
+   "blocks_read_per_get": 0.0,
+   "compactions": 0
+  },
+  "fillsync8": {
+   "name": "fillsync/8t",
+   "ops": 10000,
+   "secs": 0.4107,
+   "ops_per_sec": 24349.3,
+   "mb_per_sec": 2.69,
+   "p50_us": 326.812,
+   "p99_us": 552.434,
+   "p999_us": 694.239,
+   "max_us": 916.462,
+   "write_amp": 2.078,
+   "write_amp_excl_wal": 1.014,
+   "tables_per_get": 0.0,
+   "blocks_read_per_get": 0.0,
+   "compactions": 0
+  }
+ },
+ "rocksdb": {
+  "fillseq": {
+   "name": "fillseq",
+   "ops_per_sec": 652712.0,
+   "p50_us": 1.0,
+   "p99_us": 2.87,
+   "p999_us": 19.95,
+   "max_us": 2832.0,
+   "write_amp": 2.1910305,
+   "write_amp_excl_wal": 1.0617201551724138
+  },
+  "fillrandom": {
+   "name": "fillrandom",
+   "ops_per_sec": 389798.0,
+   "p50_us": 1.82,
+   "p99_us": 5.22,
+   "p999_us": 33.31,
+   "max_us": 2841.0,
+   "write_amp": 5.2720621896551725,
+   "write_amp_excl_wal": 4.142751844827586
+  },
+  "overwrite": {
+   "name": "overwrite",
+   "ops_per_sec": 422755.0,
+   "p50_us": 1.68,
+   "p99_us": 3.92,
+   "p999_us": 21.61,
+   "max_us": 7325.0,
+   "write_amp": 6.490535793103448,
+   "write_amp_excl_wal": 5.361225448275862
+  },
+  "readrandom": {
+   "name": "readrandom",
+   "ops_per_sec": 335901.0,
+   "p50_us": 2.39,
+   "p99_us": 5.17,
+   "p999_us": 49.32,
+   "max_us": 1483.0,
+   "blocks_read_per_get": 0.883313,
+   "bloom_useful_per_get": 0.406691
+  },
+  "readseq": {
+   "name": "readseq",
+   "ops_per_sec": 3755621.0,
+   "p50_us": 0.51,
+   "p99_us": 1.79,
+   "p999_us": 3.73,
+   "max_us": 251.0,
+   "blocks_read_per_get": 21356.0,
+   "bloom_useful_per_get": 0.0
+  },
+  "fillsync": {
+   "name": "fillsync",
+   "ops_per_sec": 11680.0,
+   "p50_us": 83.34,
+   "p99_us": 163.73,
+   "p999_us": 480.0,
+   "max_us": 3241.0,
+   "write_amp": 1.8031137931034482,
+   "write_amp_excl_wal": 0.673803448275862
+  },
+  "fillsync8": {
+   "name": "fillsync8",
+   "ops_per_sec": 36891.0,
+   "p50_us": 210.85,
+   "p99_us": 377.26,
+   "p999_us": 1750.0,
+   "max_us": 9844.0,
+   "write_amp": 1.1857387931034482,
+   "write_amp_excl_wal": 0.133725
+  }
+ },
+ "rocksdb_without_statistics": {
+  "fillseq": {
+   "name": "fillseq",
+   "ops_per_sec": 652712.0,
+   "p50_us": 1.0,
+   "p99_us": 2.87,
+   "p999_us": 19.95,
+   "max_us": 2832.0,
+   "write_amp": 0.0,
+   "write_amp_excl_wal": 0.0
+  },
+  "fillrandom": {
+   "name": "fillrandom",
+   "ops_per_sec": 389798.0,
+   "p50_us": 1.82,
+   "p99_us": 5.22,
+   "p999_us": 33.31,
+   "max_us": 2841.0,
+   "write_amp": 0.0,
+   "write_amp_excl_wal": 0.0
+  },
+  "overwrite": {
+   "name": "overwrite",
+   "ops_per_sec": 422755.0,
+   "p50_us": 1.68,
+   "p99_us": 3.92,
+   "p999_us": 21.61,
+   "max_us": 7325.0,
+   "write_amp": 0.0,
+   "write_amp_excl_wal": 0.0
+  },
+  "readrandom": {
+   "name": "readrandom",
+   "ops_per_sec": 335901.0,
+   "p50_us": 2.39,
+   "p99_us": 5.17,
+   "p999_us": 49.32,
+   "max_us": 1483.0,
+   "blocks_read_per_get": 0.0,
+   "bloom_useful_per_get": 0.0
+  },
+  "readseq": {
+   "name": "readseq",
+   "ops_per_sec": 3755621.0,
+   "p50_us": 0.51,
+   "p99_us": 1.79,
+   "p999_us": 3.73,
+   "max_us": 251.0,
+   "blocks_read_per_get": 0.0,
+   "bloom_useful_per_get": 0.0
+  },
+  "fillsync": {
+   "name": "fillsync",
+   "ops_per_sec": 11680.0,
+   "p50_us": 83.34,
+   "p99_us": 163.73,
+   "p999_us": 480.0,
+   "max_us": 3241.0,
+   "write_amp": 0.0,
+   "write_amp_excl_wal": 0.0
+  },
+  "fillsync8": {
+   "name": "fillsync8",
+   "ops_per_sec": 36891.0,
+   "p50_us": 210.85,
+   "p99_us": 377.26,
+   "p999_us": 1750.0,
+   "max_us": 9844.0,
+   "write_amp": 0.0,
+   "write_amp_excl_wal": 0.0
+  }
+ }
+}
